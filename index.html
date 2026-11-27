@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IsraelV2 Client</title>
+<meta name="description" content="A modular Minecraft Bedrock client focused on customization and private-server testing. Java port coming soon.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script>
+  // Apply the saved theme before the page draws. Light is the default.
+  try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+</script>
+<style>
+  :root { --bg:#f5f8fc; --card:#fff; --text:#14213d; --muted:#55637d; --accent:#0038b8; --on-accent:#fff; --line:#dbe4f0; }
+  :root[data-theme="dark"] { --bg:#140a0b; --card:#201112; --text:#fbeee9; --muted:#c3a5a0; --accent:#de2910; --on-accent:#ffde00; --line:#3d2123; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg); color:var(--text); font:16px/1.6 Inter,system-ui,sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 16px; }
+  h1,h2,h3,.logo { font-family:"Pixelify Sans",ui-monospace,monospace; line-height:1.2; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-top:16px; padding-bottom:16px; }
+  .logo { font-size:1.4rem; font-weight:700; color:var(--accent); }
+  button, .btn { font:600 .95rem Inter,system-ui,sans-serif; border-radius:8px; padding:10px 18px; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--text); text-decoration:none; display:inline-block; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  .btn[aria-disabled="true"] { opacity:.65; cursor:default; }
+  a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+
+  /* Theme switch: a tiny flag pinned to the bottom-right corner. */
+  .flag-toggle {
+    position:fixed; right:16px; bottom:16px; z-index:60;
+    padding:5px; border-radius:9px; display:grid; place-items:center; line-height:0;
+    background:var(--card); border:1px solid var(--line);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transition: translate .2s ease, box-shadow .2s ease;
+  }
+  :root[data-theme="dark"] .flag-toggle {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.8);
+  }
+  .flag-toggle svg { width:30px; height:22px; border-radius:3px; display:block; }
+  .flag-toggle .flag-cn { display:none; }
+  :root[data-theme="dark"] .flag-toggle .flag-il { display:none; }
+  :root[data-theme="dark"] .flag-toggle .flag-cn { display:block; }
+
+  .banner { width:100%; aspect-ratio:1376/768; border-radius:14px; overflow:hidden; border:1px solid var(--line); }
+  .banner img { width:100%; height:100%; object-fit:cover; display:block; }
+  .banner svg { width:100%; height:100%; display:block; }
+  .dark-only { display:none; }
+  :root[data-theme="dark"] .dark-only { display:block; }
+  :root[data-theme="dark"] .light-only { display:none; }
+  .credit { text-align:right; font-size:.85rem; color:var(--muted); margin-top:6px; min-height:1.4em; }
+
+  .intro { text-align:center; padding:36px 0; }
+  h1 { font-size:clamp(2rem,6vw,3rem); }
+  .intro p { color:var(--muted); margin:10px 0 22px; }
+  .actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  h2 { font-size:1.6rem; margin-bottom:14px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; padding-bottom:48px; }
+  .card { background:var(--card); border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:12px; padding:20px; }
+  .card p { color:var(--muted); margin-top:6px; }
+  .text { padding-bottom:40px; }
+  .text p { color:var(--muted); margin-bottom:12px; }
+  .intro p { max-width:620px; margin-left:auto; margin-right:auto; }
+  body { overflow-x:clip; }
+  .statement { margin-top:10px; font-weight:600; color:var(--text); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
+
+  /* 
+   * REFINED GLOW: 
+   * Light theme (Israel): Brighter, more visible neon blue.
+   * Dark theme (China): Very soft, tight ember glow so it doesn't "stick out".
+   */
+  :root {
+    --glow: 0 0 5px rgba(110,205,245,1), 0 0 15px rgba(110,205,245,0.8);
+    --text-glow: 0 0 8px rgba(110,205,245,0.7);
+  }
+  :root[data-theme="dark"] {
+    --glow: 0 0 2px rgba(255,120,0,0.2), 0 0 6px rgba(255,100,0,0.05);
+    --text-glow: 0 0 4px rgba(255,150,30,0.2);
+  }
+  
+  /* Apply glow to cards, buttons, and banner (but not the fixed flag toggle) */
+  .banner, .card, .btn { box-shadow:var(--glow); }
+  h1, h2, h3, .logo { text-shadow:var(--text-glow); }
+
+  /* Keep the banner integrated with the page to prevent it from looking detached */
+  .banner {
+    box-shadow: var(--glow), inset 0 0 0 1px rgba(255,255,255,0.05);
+  }
+  :root[data-theme="dark"] .banner {
+    box-shadow: var(--glow), inset 0 0 0 1px rgba(0,0,0,0.5);
+  }
+
+  /* Hover: lift slightly and cast a shadow, keeping the glow */
+  .banner, .card, .btn { transition:translate .2s ease, box-shadow .2s ease; }
+  @media (hover:hover) {
+    :is(.banner, .card, .btn):hover { 
+      translate:0 -4px; 
+      box-shadow:var(--glow), 0 10px 20px rgba(0,0,0,.22); 
+    }
+    :root[data-theme="dark"] :is(.banner, .card, .btn):hover { 
+      box-shadow:var(--glow), 0 12px 22px rgba(0,0,0,.7); 
+    }
+    .flag-toggle:hover {
+      translate: 0 -2px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+    }
+    :root[data-theme="dark"] .flag-toggle:hover {
+      box-shadow: 0 6px 16px rgba(0,0,0,0.9);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .banner, .card, .btn, .flag-toggle { transition:none; } }
+  
+  .dark-inline, :root[data-theme="dark"] .light-inline { display:none; }
+  :root[data-theme="dark"] .dark-inline { display:inline; }
+  footer { border-top:1px solid var(--line); padding:20px 0 72px; text-align:center; color:var(--muted); font-size:.85rem; }
+  :root[data-theme="dark"] .logo { color:#ffde00; }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <span class="logo" data-name>IsraelV2</span>
+</header>
+
+<main class="wrap">
+  <div class="banner">
+    <img class="light-only" src="banner.jpg" alt="Israel Client V2 banner: the flag of Israel in front of stone buildings">
+    <!-- Dark theme banner. To use a picture instead, replace this whole <svg> with:
+         <img class="dark-only" src="banner-china.jpg" alt="China Client V2 banner"> -->
+    <svg class="dark-only" viewBox="0 0 1376 768" role="img" aria-label="China Client V2 banner">
+      <defs>
+        <path id="star" d="M0-1 .2245-.309H.951L.3633.118.5878.809 0 .382-.5878.809-.3633.118-.951-.309H-.2245Z"/>
+      </defs>
+      <rect width="1376" height="768" fill="#b3200d"/>
+      <g fill="#ffde00">
+        <use href="#star" transform="translate(200 190) scale(105)"/>
+        <use href="#star" transform="translate(360 80) rotate(23) scale(35)"/>
+        <use href="#star" transform="translate(430 150) rotate(46) scale(35)"/>
+        <use href="#star" transform="translate(430 250) scale(35)"/>
+        <use href="#star" transform="translate(360 320) rotate(21) scale(35)"/>
+        <g font-family="'Pixelify Sans',ui-monospace,monospace" text-anchor="middle">
+          <text x="688" y="500" font-size="150" font-weight="700">China Client</text>
+          <text x="688" y="610" font-size="80">V2</text>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <p class="credit"><span class="light-only">Banner by Rina</span></p>
+
+  <section class="intro">
+    <h1 data-name>IsraelV2</h1>
+    <p><span data-name>IsraelV2</span> is a modular client for Minecraft Bedrock focused on customization and private-server testing. Java port coming soon.</p>
+    <div class="actions">
+      <a class="btn primary" id="download" aria-disabled="true">Download coming soon</a>
+      <a class="btn" href="#features">Features</a>
+    </div>
+  </section>
+
+  <section id="about" class="text">
+    <h2>About <span data-name>IsraelV2</span></h2>
+    <p><span data-name>IsraelV2</span> offers a broad set of optional modules across multiple categories, making it a multi-purpose toolkit for players who want more control over their client experience.</p>
+    <p>Its main focus areas are visual customization, gameplay utilities, and compatibility testing for private worlds, Realms you manage, and servers where such tools are permitted.</p>
+  </section>
+
+  <section id="features">
+    <h2>Features</h2>
+    <div class="cards">
+      <article class="card"><h3>Visuals and UI</h3><p>Visual enhancements and UI customization.</p></article>
+      <article class="card"><h3>Gameplay utilities</h3><p>Utilities for private worlds and approved testing environments.</p></article>
+      <article class="card"><h3>Compatibility testing</h3><p>Testing across different server types, including Geyser-based setups.</p></article>
+      <article class="card"><h3>Owner and developer tools</h3><p>Tools for server owners and developers to test features in controlled environments.</p></article>
+    </div>
+  </section>
+
+  <section id="pricing" class="text">
+    <h2>Price and beta access</h2>
+    <p><span data-name>IsraelV2</span> is free, but <strong>the current beta is paid</strong>. You can also earn beta access for free through invites.</p>
+  </section>
+
+  <section id="editions">
+    <h2>Editions</h2>
+    <div class="cards">
+      <article class="card">
+        <h3>Bedrock Edition</h3>
+        <p>The main version of <span data-name>IsraelV2</span> and the one the project is built around. Its download will be linked from the button at the top of this page.</p>
+      </article>
+      <article class="card">
+        <h3>Java Edition</h3>
+        <p>A port of <span data-name>IsraelV2</span> to Java Edition, the PC version of Minecraft for Windows, macOS and Linux. It is not available yet, and no release date has been announced.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="faq" class="text">
+    <h2>Questions</h2>
+    <h3>Is it free?</h3>
+    <p><span data-name>IsraelV2</span> is free. The current beta is paid, or you can earn access through invites.</p>
+    <h3>Where can I use it?</h3>
+    <p>In private worlds, on Realms you manage, and on servers that permit these tools. Check a server's rules first.</p>
+    <h3>Can I download it now?</h3>
+    <p id="faq-download">Not from this page yet. The download button will switch on once a link is added.</p>
+    <h3>Does it work on Java Edition?</h3>
+    <p>Not yet. The Java port is coming soon.</p>
+    <h3>Is China Client a different client?</h3>
+    <p>No. It is the dark theme's name for the same project.</p>
+    <h3>Is this made by Mojang or Microsoft?</h3>
+    <p>No. It is an independent project and is not affiliated with either company.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p><span data-name>IsraelV2</span> is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.</p>
+  <p class="statement"><span class="light-inline">🇵🇸 We do not support Israel, free Palestine!</span><span class="dark-inline">🇨🇳 Love from Beijing!</span></p>
+</footer>
+
+<button id="toggle" class="flag-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme (China Client)">
+  <!-- Israel flag: current theme indicator for the light theme -->
+  <svg class="flag-il" viewBox="0 0 22 16" role="img" aria-hidden="true" focusable="false">
+    <rect width="22" height="16" fill="#fff"/>
+    <rect y="1.6" width="22" height="2.5" fill="#0038b8"/>
+    <rect y="11.9" width="22" height="2.5" fill="#0038b8"/>
+    <path d="M11 5.2 13.42 9.4H8.58Z M11 10.8 8.58 6.6H13.42Z"
+          fill="none" stroke="#0038b8" stroke-width="0.7" stroke-linejoin="round"/>
+  </svg>
+  <!-- China flag: current theme indicator for the dark theme -->
+  <svg class="flag-cn" viewBox="0 0 22 16" role="img" aria-hidden="true" focusable="false">
+    <defs>
+      <path id="cn-star" d="M0-1 .2245-.309H.951L.3633.118.5878.809 0 .382-.5878.809-.3633.118-.951-.309H-.2245Z"/>
+    </defs>
+    <rect width="22" height="16" fill="#de2910"/>
+    <g fill="#ffde00">
+      <use href="#cn-star" transform="translate(3.7 3.7) scale(2.4)"/>
+      <use href="#cn-star" transform="translate(7.5 1.4) rotate(23) scale(0.8)"/>
+      <use href="#cn-star" transform="translate(8.9 3.1) rotate(46) scale(0.8)"/>
+      <use href="#cn-star" transform="translate(8.9 5.4) scale(0.8)"/>
+      <use href="#cn-star" transform="translate(7.5 7.1) rotate(21) scale(0.8)"/>
+    </g>
+  </svg>
+</button>
+
+<script>
+  // Paste your download link between the quotes to switch the button on.
+  const DOWNLOAD_URL = "";
+
+  const root = document.documentElement;
+  const toggle = document.getElementById("toggle");
+
+  function setTheme(theme) {
+    const dark = theme === "dark";
+    const name = dark ? "China Client" : "IsraelV2";
+    root.dataset.theme = theme;
+    document.querySelectorAll("[data-name]").forEach(el => el.textContent = name);
+    document.title = dark ? "China Client" : "IsraelV2 Client";
+    toggle.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    toggle.title = dark ? "Switch to light theme (IsraelV2)" : "Switch to dark theme (China Client)";
+  }
+
+  const WAVE_MS = 450;
+  let busy = false;
+
+  // A circle spreads out from the flag; each element swells as the wave reaches it.
+  function changeTheme(theme) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setTheme(theme);
+
+    const box = toggle.getBoundingClientRect();
+    const x = box.left + box.width / 2, y = box.top + box.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+    function pop() {
+      document.querySelectorAll(".logo, #toggle, .banner, .credit, h1, h2, .intro p, .actions, .text p, .text h3, .card, footer p").forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) return;
+        const distance = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+        const size = r.width > 500 ? 1.03 : 1.08;
+        el.animate([{ scale: 1 }, { scale: size }, { scale: 1 }],
+          { duration: 250, delay: distance / radius * WAVE_MS, easing: "ease-in-out" });
+      });
+    }
+
+    // Browsers without view transitions get a simple fade instead of the wave.
+    if (!document.startViewTransition) {
+      setTheme(theme);
+      document.body.animate([{ opacity: .2 }, { opacity: 1 }], { duration: WAVE_MS });
+      return pop();
+    }
+
+    busy = true;
+    const transition = document.startViewTransition(() => setTheme(theme));
+    transition.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: WAVE_MS, pseudoElement: "::view-transition-new(root)" });
+      pop();
+    }).catch(() => {});
+    transition.finished.finally(() => busy = false);
+  }
+
+  toggle.addEventListener("click", () => {
+    if (busy) return;
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    changeTheme(next);
+    try { localStorage.setItem("theme", next); } catch (e) {}
+  });
+  setTheme(root.dataset.theme);
+
+  if (DOWNLOAD_URL) {
+    const button = document.getElementById("download");
+    button.href = DOWNLOAD_URL;
+    button.textContent = "Download";
+    button.removeAttribute("aria-disabled");
+    document.getElementById("faq-download").textContent = "Yes. Use the download button near the top of this page.";
+  }
+</script>
+</body>
+</html>
