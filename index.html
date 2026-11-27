@@ -151,7 +151,8 @@
     <h1 data-name>IsraelV2</h1>
     <p><span data-name>IsraelV2</span> is a modular client for Minecraft Bedrock focused on customization and private-server testing. Java port coming soon.</p>
     <div class="actions">
-      <a class="btn primary" id="download" aria-disabled="true">Download coming soon</a>
+      <!-- Updated button to link to Discord -->
+      <a class="btn primary" id="discord" href="https://discord.gg/M36YUSmGSz" target="_blank" rel="noopener">Join Discord</a>
       <a class="btn" href="#features">Features</a>
     </div>
   </section>
@@ -197,8 +198,8 @@
     <p><span data-name>IsraelV2</span> is free. The current beta is paid, or you can earn access through invites.</p>
     <h3>Where can I use it?</h3>
     <p>In private worlds, on Realms you manage, and on servers that permit these tools. Check a server's rules first.</p>
-    <h3>Can I download it now?</h3>
-    <p id="faq-download">Not from this page yet. The download button will switch on once a link is added.</p>
+    <h3>How do I get access?</h3>
+    <p>Join our Discord server using the button near the top of this page to get updates and download links.</p>
     <h3>Does it work on Java Edition?</h3>
     <p>Not yet. The Java port is coming soon.</p>
     <h3>Is China Client a different client?</h3>
@@ -239,9 +240,6 @@
 </button>
 
 <script>
-  // Paste your download link between the quotes to switch the button on.
-  const DOWNLOAD_URL = "";
-
   const root = document.documentElement;
   const toggle = document.getElementById("toggle");
 
@@ -302,14 +300,6 @@
     try { localStorage.setItem("theme", next); } catch (e) {}
   });
   setTheme(root.dataset.theme);
-
-  if (DOWNLOAD_URL) {
-    const button = document.getElementById("download");
-    button.href = DOWNLOAD_URL;
-    button.textContent = "Download";
-    button.removeAttribute("aria-disabled");
-    document.getElementById("faq-download").textContent = "Yes. Use the download button near the top of this page.";
-  }
 </script>
 </body>
 </html>
